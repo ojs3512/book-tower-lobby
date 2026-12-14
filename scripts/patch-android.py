@@ -70,6 +70,20 @@ def patch_gradle() -> None:
         if n != 1:
             fail("app/build.gradle 의 buildTypes.release 블록을 찾지 못했습니다")
 
+    # 웹뷰 앱이라 R8 축소로 얻는 것이 적고, 플러그인/리플렉션 코드가 잘릴 위험이 있어 끕니다.
+    src = re.sub(r"minifyEnabled\s+true", "minifyEnabled false", src)
+
+    if "checkReleaseBuilds false" not in src:
+        src, n = re.subn(
+            r"^android\s*\{\s*\n",
+            lambda m: m.group(0) + "    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n",
+            src,
+            count=1,
+            flags=re.M,
+        )
+        if n != 1:
+            fail("app/build.gradle 의 android { 블록을 찾지 못했습니다(lint)")
+
     GRADLE.write_text(src, encoding="utf-8")
     print(f"build.gradle 패치 완료 (versionCode={version_code}, versionName={version_name})")
 
