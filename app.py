@@ -24,6 +24,13 @@ def add_cors_headers(resp):
 def serve_index():
     return send_from_directory(".", "index.html")
 
+
+@app.get("/logo.png")
+@app.get("/favicon.ico")
+def serve_logo():
+    # 탭 아이콘 · 공유 미리보기 이미지 (앱 로고)
+    return send_from_directory(".", "logo.png")
+
 DATA_DIR = os.environ.get("DATA_DIR", ".")
 DB_PATH = os.path.join(DATA_DIR, "book_tower.db")
 
