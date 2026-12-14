@@ -2,3 +2,12 @@ __pycache__/
 *.pyc
 *.db
 .env
+
+# 안드로이드 빌드 산출물 / 비밀 파일 (저장소에 올리지 않음)
+node_modules/
+android/
+www/
+*.jks
+*.keystore
+*.p12
+*.pem

@@ -9,7 +9,7 @@ import time
 import urllib.parse
 import requests
 from PIL import Image
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 
 app = Flask(__name__)
 
@@ -796,7 +796,7 @@ def proxy_cover():
             return Response(content, mimetype=ctype, headers={"Cache-Control": "public, max-age=86400"})
     except Exception:
         pass
-    return Response(status=404)
+    return redirect(url, code=302)
 
 
 @app.post("/api/books")
@@ -1285,6 +1285,10 @@ def seed_demo():
                 gid = grow["id"]
             for muid in member_uids:
                 conn.execute(
+                    "INSERT OR IGNORE INTO members (user_id, nickname, bio, created_at) VALUES (?, ?, '함께 읽는 친구 📚', ?)",
+                    (muid, "독서친구" if not muid.startswith("demo-") else muid.replace("demo-", ""), now),
+                )
+                conn.execute(
                     "INSERT OR IGNORE INTO group_memberships (group_id, user_id, joined_at) VALUES (?, ?, ?)",
                     (gid, muid, now),
                 )
@@ -1325,3 +1329,72 @@ def seed_demo():
         conn.commit()
         data = build_lobby_data(conn)
     return jsonify({"ok": True, "count": len(data.get("members", [])), **data})
+
+@app.post("/api/fix_covers")
+def fix_covers():
+    init_db()
+    c_map = {
+        "모순": "https://image.aladin.co.kr/product/2584/37/cover200/s392131969_1.jpg",
+        "어린 왕자": "https://image.aladin.co.kr/product/40385/39/cover200/k912131704_1.jpg",
+        "불편한 편의점": "https://image.aladin.co.kr/product/29045/74/cover200/k192836746_2.jpg",
+        "아몬드": "https://image.aladin.co.kr/product/31893/32/cover200/k212833749_2.jpg",
+    }
+    s_map = {
+        "모순": "https://image.yes24.com/goods/118579613/SIDE/XL",
+        "어린 왕자": "https://image.yes24.com/goods/22818243/SIDE/XL",
+        "불편한 편의점": "https://image.yes24.com/goods/99308021/SIDE/XL",
+        "아몬드": "https://image.yes24.com/goods/41551151/SIDE/XL",
+    }
+    with get_db() as conn:
+        for title, url in c_map.items():
+            conn.execute("UPDATE books SET cover_image = ? WHERE title = ?", (url, title))
+        for title, url in s_map.items():
+            conn.execute("UPDATE books SET spine_image = ? WHERE title = ?", (url, title))
+        conn.commit()
+    return jsonify({"ok": True})
+
+
+@app.get("/privacy")
+def privacy_policy():
+    return '''<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>북드럭 개인정보처리방침</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 680px; margin: 0 auto; padding: 24px 18px; line-height: 1.6; color: #2b231d; background: #faf8f5; }
+    h1 { font-size: 22px; font-weight: 800; margin-bottom: 8px; color: #e76f51; }
+    h2 { font-size: 16px; font-weight: 700; margin-top: 24px; margin-bottom: 8px; border-bottom: 1.5px solid #ebdcd0; padding-bottom: 4px; }
+    p, li { font-size: 14px; color: #55483e; }
+    .card { background: #fff; border: 1.5px solid #e2d4c8; border-radius: 14px; padding: 18px; margin-top: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>📖 북드럭(BookDrug) 개인정보처리방침</h1>
+    <p>북드럭(이하 "서비스")은 이용자의 개인정보를 소중히 다루며, 관련 법령을 준수합니다. 본 방침은 구글 플레이 스토어 앱 이용자에게 적용됩니다.</p>
+
+    <h2>1. 수집하는 정보</h2>
+    <ul>
+      <li><strong>필수 정보:</strong> 기기 식별값(익명 고유 ID), 사용자가 직접 입력한 닉네임, 한 줄 소개</li>
+      <li><strong>독서 활동 정보:</strong> 등록한 책 목록, 쪽수, 완독일, 한줄평, 쌓은 책 탑 높이 및 그룹 참여 내역</li>
+      <li>서비스는 주민등록번호, 실명, 전화번호 등 민감한 개인정보를 수집하지 않습니다.</li>
+    </ul>
+
+    <h2>2. 정보의 이용 목적</h2>
+    <ul>
+      <li>독서 탑 쌓기, 책꽂이 표시, 그룹 대항전 랭킹 제공</li>
+      <li>앱 내 캐릭터 꾸미기 코인 및 상점 아이템 관리</li>
+      <li>보상형 광고 시청 확인 및 보상 지급</li>
+    </ul>
+
+    <h2>3. 보관 및 파기</h2>
+    <p>이용자가 앱을 삭제하거나 탈퇴를 요청할 경우, 관련된 독서 기록 및 식별값은 지체 없이 안전하게 파기됩니다.</p>
+
+    <h2>4. 문의처</h2>
+    <p>서비스 이용 및 개인정보 관련 문의사항은 개발자 이메일(ojs3512@gmail.com)로 문의해 주시기 바랍니다.</p>
+    <p style="font-size:12px; color:#8d7a6e; margin-top:16px;">시행일자: 2026년 12월 14일</p>
+  </div>
+</body>
+</html>'''

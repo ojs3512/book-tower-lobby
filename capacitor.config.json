@@ -1,0 +1,15 @@
+{
+  "appId": "com.bookdrug.app",
+  "appName": "북드럭",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "url": "https://ojs3512.pythonanywhere.com",
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}
